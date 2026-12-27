@@ -1,0 +1,64 @@
+# Báo cáo kiểm toán bảo mật: {{ d.project }}
+
+- Ngày quét: {{ d.scanned_at[:16] | replace("T", " ") }}
+- Chế độ: {{ MODE[d.mode] }}{% if d.model %}, model {{ d.model }}{% endif %}
+
+{% if d.score.enough %}
+- Hạng hiện tại: **{{ d.score.grade }}** ({{ d.score.score }}/100){% if d.score_at_scan is not none and d.score_at_scan != d.score.score %}, lúc quét là {{ d.score_at_scan }}/100{% endif %}
+
+{% else %}
+- Chưa chấm điểm vì phân tích được dưới 80% số file
+
+{% endif %}
+- Độ phủ: {{ d.coverage.analyzed_files }}/{{ d.coverage.source_files }} file mã nguồn
+{% for x in d.degraded %}
+- Lưu ý: {{ x }}
+{% endfor %}
+{% if d.note %}
+- Lần quét chưa trọn vẹn: {{ d.note }}
+{% endif %}
+
+| Mức độ | Lỗi đã xác minh đang mở |
+|---|---|
+{% for k, name in SEV.items() %}
+| {{ name }} | {{ d.score.confirmed[k] }} |
+{% endfor %}
+
+{% for v, title in VERDICT.items() %}
+## {{ title }}
+
+{% for f in d.findings if f.verdict == v %}
+### {{ f.title }} ({{ SEV[f.severity] }}{{ ", đã vá" if f.state == "fixed" }})
+
+`{{ f.file }}:{{ f.line }}`, {{ f.cwe }}, OWASP {{ f.owasp }}. Kết luận bởi {{ SOURCE[f.decided_by] }}.
+
+{{ f.reason }}
+{% if f.note %}
+
+Người dùng đánh dấu {{ DECISION[f.decision] }}: {{ f.note }}
+{% endif %}
+
+{% if v != "false_positive" %}
+- Nguyên nhân: {{ f.cause }}
+- Tác động: {{ f.impact }}
+- Cách sửa: {{ f.fix }}
+
+{% endif %}
+{% for s in f.steps %}
+{{ loop.index }}. {{ ROLE[s.role] }}, `{{ s.file }}:{{ s.line }}`: `` {{ s.code }} ``
+{% endfor %}
+
+{% if f.patch and v != "false_positive" %}
+Bản vá{{ " đã áp dụng" if f.patch.status == "applied" }}:
+
+````diff
+{{ f.patch.diff }}
+````
+
+{% endif %}
+{% else %}
+Không có.
+
+{% endfor %}
+{% endfor %}
+Báo cáo tạo bởi {{ d.tool }}. Phân tích tĩnh không chứng minh được phần mềm hết lỗi.

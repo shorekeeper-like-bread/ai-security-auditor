@@ -1,0 +1,114 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "path",
+  "value_at_sink",
+  "source_untrusted",
+  "reaches_sink",
+  "protection",
+  "unknown_calls",
+  "reason_vi"
+ ],
+ "properties": {
+  "path": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "role",
+     "file",
+     "line",
+     "code"
+    ],
+    "properties": {
+     "role": {
+      "enum": [
+       "source",
+       "propagation",
+       "sink"
+      ]
+     },
+     "file": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "code": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "value_at_sink": {
+   "type": "string"
+  },
+  "source_untrusted": {
+   "enum": [
+    "yes",
+    "no",
+    "unknown"
+   ]
+  },
+  "reaches_sink": {
+   "enum": [
+    "yes",
+    "no",
+    "unknown"
+   ]
+  },
+  "protection": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kind",
+      "file",
+      "line",
+      "code"
+     ],
+     "properties": {
+      "kind": {
+       "enum": [
+        "bound_parameters",
+        "numeric_cast",
+        "allow_list",
+        "path_containment",
+        "output_escaping",
+        "argument_list",
+        "ownership_check",
+        "auth_guard",
+        "safe_loader",
+        "other"
+       ]
+      },
+      "file": {
+       "type": "string"
+      },
+      "line": {
+       "type": "integer"
+      },
+      "code": {
+       "type": "string"
+      }
+     }
+    }
+   ]
+  },
+  "unknown_calls": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "reason_vi": {
+   "type": "string"
+  }
+ }
+}

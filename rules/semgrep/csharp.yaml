@@ -1,0 +1,72 @@
+rules:
+  - id: csharp-sqli
+    message: Dữ liệu từ yêu cầu đi vào câu lệnh SQL
+    languages: [csharp]
+    severity: ERROR
+    metadata: {aisec: sqli}
+    mode: taint
+    pattern-sources: &web
+      - pattern-either:
+          - pattern: Request.Query[...]
+          - pattern: Request.Form[...]
+          - pattern: Request.Headers[...]
+          - pattern: Request.Cookies[...]
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  [HttpGet]
+                  $T $F(..., string $X, ...) { ... }
+              - pattern-inside: |
+                  [HttpGet(...)]
+                  $T $F(..., string $X, ...) { ... }
+              - pattern-inside: |
+                  [HttpPost]
+                  $T $F(..., string $X, ...) { ... }
+              - pattern-inside: |
+                  [HttpPost(...)]
+                  $T $F(..., string $X, ...) { ... }
+          - pattern: $X
+    pattern-sanitizers: &numeric
+      - pattern-either:
+          - pattern: int.Parse(...)
+          - pattern: long.Parse(...)
+          - pattern: Guid.Parse(...)
+          - pattern: Convert.ToInt32(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: new SqlCommand($SQL, ...)
+              - pattern: new SqliteCommand($SQL, ...)
+              - pattern: new NpgsqlCommand($SQL, ...)
+              - pattern: new MySqlCommand($SQL, ...)
+              - pattern: $S.FromSqlRaw($SQL, ...)
+              - pattern: $S.ExecuteSqlRaw($SQL, ...)
+              - pattern: $C.CommandText = $SQL
+          - focus-metavariable: $SQL
+  - id: csharp-cmdi
+    message: Dữ liệu từ yêu cầu đi vào lệnh hệ thống
+    languages: [csharp]
+    severity: ERROR
+    metadata: {aisec: cmdi}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - pattern: Process.Start(...)
+  - id: csharp-path
+    message: Dữ liệu từ yêu cầu đi vào đường dẫn file
+    languages: [csharp]
+    severity: WARNING
+    metadata: {aisec: path}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: Path.GetFileName(...)
+      - pattern: int.Parse(...)
+    pattern-sinks:
+      - pattern: System.IO.File.ReadAllText(...)
+      - pattern: System.IO.File.ReadAllBytes(...)
+      - pattern: System.IO.File.Delete(...)
+      - pattern: File.ReadAllText(...)
+      - pattern: File.ReadAllBytes(...)
+      - pattern: new FileStream(...)

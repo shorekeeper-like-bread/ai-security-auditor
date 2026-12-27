@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo kiểm toán {{ d.project }}</title>
+<style>
+:root { --bg:#fff; --soft:#f6f7f9; --line:#dfe3ea; --text:#1a1d23; --sub:#5a6372; --critical:#c0212b; --high:#b04a06; --medium:#856000; --low:#1d5fbf; --ok:#1b7a3d }
+* { box-sizing:border-box }
+body { margin:0 auto; max-width:900px; padding:40px 24px; background:var(--bg); color:var(--text); font:14px/1.55 "Segoe UI Variable","Segoe UI",sans-serif }
+h1 { font-size:24px; margin:0 0 4px } h2 { font-size:18px; margin:36px 0 12px; padding-top:16px; border-top:1px solid var(--line) } h3 { font-size:15px; margin:0 }
+p { margin:6px 0 } .sub { color:var(--sub) }
+.top { display:flex; gap:24px; align-items:center; margin:24px 0; padding:16px 20px; background:var(--soft); border-radius:8px }
+.grade { font-size:52px; font-weight:650; line-height:1 }
+table { border-collapse:collapse } td,th { text-align:left; padding:3px 20px 3px 0; font-weight:400 } td { font-variant-numeric:tabular-nums; font-weight:600 }
+article { margin:0 0 20px; padding:14px 16px; border:1px solid var(--line); border-radius:8px; break-inside:avoid }
+.sev { font-weight:600 } .critical{color:var(--critical)} .high{color:var(--high)} .medium{color:var(--medium)} .low{color:var(--low)} .fixed{color:var(--ok)}
+code,pre { font:12.5px/1.55 "Cascadia Code",Consolas,monospace } pre { margin:8px 0 0; padding:10px 12px; background:var(--soft); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere }
+ol { margin:8px 0; padding-left:20px } li code { overflow-wrap:anywhere } dl { margin:8px 0; display:grid; grid-template-columns:90px 1fr; gap:4px 12px } dt { color:var(--sub) } dd { margin:0 }
+.add { color:var(--ok) } .del { color:var(--critical) }
+@media print { body { padding:0; max-width:none } article { break-inside:auto } h3, h2 { break-after:avoid } }
+</style>
+</head>
+<body>
+<h1>Báo cáo kiểm toán bảo mật: {{ d.project }}</h1>
+<p class="sub">Quét ngày {{ d.scanned_at[8:10] }}/{{ d.scanned_at[5:7] }}/{{ d.scanned_at[:4] }} lúc {{ d.scanned_at[11:16] }}, {{ MODE[d.mode] | lower }}{% if d.model %}, model {{ d.model }}{% endif %}</p>
+<div class="top">
+  {% if d.score.enough %}
+  <div><div class="grade">{{ d.score.grade }}</div><div class="sub">{{ d.score.score }}/100</div></div>
+  {% else %}
+  <div class="sub">Chưa chấm điểm vì<br>phân tích được dưới 80% số file</div>
+  {% endif %}
+  <table>
+    {% for k, name in SEV.items() %}<tr><th class="{{ k }}">{{ name }}</th><td>{{ d.score.confirmed[k] }}</td></tr>{% endfor %}
+  </table>
+  <table>
+    <tr><th>Cần xem xét</th><td>{{ d.score.review }}</td></tr>
+    <tr><th>Báo động giả đã lọc</th><td>{{ d.score.filtered.values() | sum }}</td></tr>
+    <tr><th>Đã vá</th><td>{{ d.score.fixed }}</td></tr>
+    <tr><th>Độ phủ</th><td>{{ d.coverage.analyzed_files }}/{{ d.coverage.source_files }} file</td></tr>
+  </table>
+</div>
+{% if d.score_at_scan is not none and d.score.enough and d.score_at_scan != d.score.score %}<p>Điểm lúc quét là {{ d.score_at_scan }}/100, điểm hiện tại đã tính các bản vá và quyết định sau đó.</p>{% endif %}
+{% if d.note %}<p>Lần quét chưa trọn vẹn: {{ d.note }}</p>{% endif %}
+{% for x in d.degraded %}<p>Lưu ý: {{ x }}.</p>{% endfor %}
+{% for v, title in VERDICT.items() %}
+<h2>{{ title }} ({{ d.findings | selectattr("verdict", "equalto", v) | list | length }})</h2>
+{% for f in d.findings if f.verdict == v %}
+<article>
+  <h3>{{ f.title }}</h3>
+  <p><span class="sev {{ f.severity }}">{{ SEV[f.severity] }}</span>{% if f.state == "fixed" %} <span class="sev fixed">Đã vá</span>{% endif %}
+  <span class="sub"><code>{{ f.file }}:{{ f.line }}</code>, {{ f.cwe }}, OWASP {{ f.owasp }} {{ d.owasp_names[f.owasp] }}. Kết luận bởi {{ SOURCE[f.decided_by] }}.</span></p>
+  <p>{{ f.reason }}</p>
+  {% if f.note %}<p>Người dùng đánh dấu {{ DECISION[f.decision] }}: {{ f.note }}</p>{% endif %}
+  {% if v != "false_positive" %}
+  <dl><dt>Nguyên nhân</dt><dd>{{ f.cause }}</dd><dt>Tác động</dt><dd>{{ f.impact }}</dd><dt>Cách sửa</dt><dd>{{ f.fix }}</dd></dl>
+  {% endif %}
+  <ol>{% for s in f.steps %}<li>{{ ROLE[s.role] }} <span class="sub">{{ s.file }}:{{ s.line }}</span><br><code>{{ s.code }}</code></li>{% endfor %}</ol>
+  {% if f.patch and v != "false_positive" %}
+  <p class="sub">Bản vá{{ " đã áp dụng" if f.patch.status == "applied" }}</p>
+  <pre>{% for l in f.patch.diff.split("\n") %}<span class="{{ "add" if l.startswith("+") else "del" if l.startswith("-") }}">{{ l }}</span>
+{% endfor %}</pre>
+  {% endif %}
+</article>
+{% else %}<p class="sub">Không có.</p>
+{% endfor %}
+{% endfor %}
+<p class="sub">Báo cáo tạo bởi {{ d.tool }}. Phân tích tĩnh không chứng minh được phần mềm hết lỗi.</p>
+</body>
+</html>

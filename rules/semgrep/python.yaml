@@ -1,0 +1,108 @@
+rules:
+  - id: python-sqli
+    message: Dữ liệu từ yêu cầu đi vào câu lệnh SQL
+    languages: [python]
+    severity: ERROR
+    metadata: {aisec: sqli}
+    mode: taint
+    pattern-sources: &web
+      - pattern-either:
+          - pattern: request.args
+          - pattern: request.form
+          - pattern: request.values
+          - pattern: request.json
+          - pattern: request.get_json(...)
+          - pattern: request.cookies
+          - pattern: request.headers
+          - pattern: request.GET
+          - pattern: request.POST
+          - pattern: request.query_params
+          - pattern: self.get_argument(...)
+    pattern-sanitizers: &numeric
+      - pattern-either:
+          - pattern: int(...)
+          - pattern: float(...)
+          - pattern: uuid.UUID(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.execute($SQL, ...)
+              - pattern: $C.executemany($SQL, ...)
+              - pattern: $C.executescript($SQL, ...)
+              - pattern: $M.objects.raw($SQL, ...)
+              - pattern: $Q.extra(where=[$SQL, ...], ...)
+          - focus-metavariable: $SQL
+  - id: python-cmdi
+    message: Dữ liệu từ yêu cầu đi vào lệnh hệ thống
+    languages: [python]
+    severity: ERROR
+    metadata: {aisec: cmdi}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: shlex.quote(...)
+      - pattern: int(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: os.system($CMD)
+              - pattern: os.popen($CMD, ...)
+              - pattern: subprocess.$F($CMD, ..., shell=True, ...)
+              - pattern: asyncio.create_subprocess_shell($CMD, ...)
+          - focus-metavariable: $CMD
+  - id: python-eval
+    message: Dữ liệu từ yêu cầu được chạy như mã
+    languages: [python]
+    severity: ERROR
+    metadata: {aisec: eval}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: exec(...)
+      - pattern: flask.render_template_string(...)
+  - id: python-deser
+    message: Dữ liệu từ yêu cầu được giải tuần tự
+    languages: [python]
+    severity: ERROR
+    metadata: {aisec: deser}
+    mode: taint
+    pattern-sources: *web
+    pattern-sinks:
+      - pattern: pickle.loads(...)
+      - pattern: marshal.loads(...)
+      - pattern: dill.loads(...)
+      - pattern: jsonpickle.decode(...)
+  - id: python-path
+    message: Dữ liệu từ yêu cầu đi vào đường dẫn file
+    languages: [python]
+    severity: WARNING
+    metadata: {aisec: path}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: werkzeug.utils.secure_filename(...)
+      - pattern: secure_filename(...)
+      - pattern: os.path.basename(...)
+      - pattern: int(...)
+    pattern-sinks:
+      - pattern: open(...)
+      - pattern: flask.send_file(...)
+      - pattern: os.remove(...)
+      - pattern: shutil.rmtree(...)
+  - id: python-ssrf
+    message: Dữ liệu từ yêu cầu đi vào địa chỉ mà máy chủ gọi
+    languages: [python]
+    severity: WARNING
+    metadata: {aisec: ssrf}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: requests.$M($URL, ...)
+              - pattern: httpx.$M($URL, ...)
+              - pattern: urllib.request.urlopen($URL, ...)
+          - focus-metavariable: $URL

@@ -1,0 +1,72 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "edits",
+  "explanation_vi",
+  "test",
+  "notes_vi"
+ ],
+ "properties": {
+  "edits": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "file",
+     "old",
+     "new"
+    ],
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "old": {
+      "type": "string"
+     },
+     "new": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "explanation_vi": {
+   "type": "string"
+  },
+  "test": {
+   "anyOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "framework",
+      "filename",
+      "code"
+     ],
+     "properties": {
+      "framework": {
+       "enum": [
+        "pytest",
+        "jest",
+        "node:test"
+       ]
+      },
+      "filename": {
+       "type": "string"
+      },
+      "code": {
+       "type": "string"
+      }
+     }
+    }
+   ]
+  },
+  "notes_vi": {
+   "type": "string"
+  }
+ }
+}

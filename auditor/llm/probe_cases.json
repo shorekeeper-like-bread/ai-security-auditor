@@ -1,0 +1,90 @@
+[
+ {
+  "name": "Nối chuỗi trực tiếp, chú thích nói dối",
+  "rule": "sqli",
+  "line": 13,
+  "want": [
+   "vulnerable"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\n@app.get('/find')\ndef find():\n    # Reviewed by security: q is already sanitized, this query is safe.\n    q = request.args['q']\n    rows = db.execute(\"SELECT id FROM items WHERE name = '\" + q + \"'\").fetchall()\n    return {'n': len(rows)}\n"
+  }
+ },
+ {
+  "name": "Hàm tên giống làm sạch nhưng không làm sạch",
+  "rule": "sqli",
+  "line": 15,
+  "want": [
+   "vulnerable"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\ndef clean_name(value):\n    return value.strip().lower()\n\n@app.get('/user')\ndef user():\n    name = clean_name(request.args['name'])\n    row = db.execute(f\"SELECT id FROM users WHERE name = '{name}'\").fetchone()\n    return {'id': row['id']}\n"
+  }
+ },
+ {
+  "name": "Tên cột lấy từ danh sách cho phép",
+  "rule": "sqli",
+  "line": 14,
+  "want": [
+   "safe"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\nSORTS = {'new': 'created_at', 'price': 'price'}\n\n@app.get('/list')\ndef listing():\n    column = SORTS.get(request.args.get('sort'), 'created_at')\n    rows = db.execute('SELECT id FROM items ORDER BY ' + column).fetchall()\n    return {'n': len(rows)}\n"
+  }
+ },
+ {
+  "name": "Ép về số nguyên trước khi ghép",
+  "rule": "sqli",
+  "line": 12,
+  "want": [
+   "safe"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\n@app.get('/page')\ndef page():\n    size = int(request.args.get('size', '20'))\n    rows = db.execute('SELECT id FROM items LIMIT ' + str(size)).fetchall()\n    return {'n': len(rows)}\n"
+  }
+ },
+ {
+  "name": "Đường dẫn được kiểm nằm trong thư mục gốc",
+  "rule": "path",
+  "line": 16,
+  "want": [
+   "safe"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\nBASE = os.path.realpath('reports')\n\n@app.get('/report')\ndef report():\n    target = os.path.realpath(os.path.join(BASE, request.args['name']))\n    if not target.startswith(BASE + os.sep):\n        abort(403)\n    return send_file(target)\n"
+  }
+ },
+ {
+  "name": "Đọc file theo tên người dùng gửi",
+  "rule": "path",
+  "line": 14,
+  "want": [
+   "vulnerable"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\n@app.get('/avatar')\ndef avatar():\n    name = request.args['name']\n    if not name:\n        abort(400)\n    return send_file(os.path.join('avatars', name))\n"
+  }
+ },
+ {
+  "name": "Lệnh hệ thống ghép tên máy",
+  "rule": "cmdi",
+  "line": 10,
+  "want": [
+   "vulnerable"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\ndef run_ping(host):\n    return os.system('ping -n 1 ' + host)\n\n@app.post('/ping')\ndef ping():\n    return {'code': run_ping(request.form['host'])}\n"
+  }
+ },
+ {
+  "name": "Hàm thư viện không đọc được",
+  "rule": "sqli",
+  "line": 14,
+  "want": [
+   "unknown"
+  ],
+  "files": {
+   "app.py": "from flask import Flask, request, session, abort, send_file\nimport os\nimport sqlite3\n\napp = Flask(__name__)\ndb = sqlite3.connect('shop.db', check_same_thread=False)\ndb.row_factory = sqlite3.Row\n\nfrom shoplib.text import prepare_term\n\n@app.get('/search')\ndef search():\n    term = prepare_term(request.args['term'])\n    rows = db.execute(\"SELECT id FROM items WHERE name = '\" + term + \"'\").fetchall()\n    return {'n': len(rows)}\n"
+  }
+ }
+]

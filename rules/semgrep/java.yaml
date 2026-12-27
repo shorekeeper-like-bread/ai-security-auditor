@@ -1,0 +1,79 @@
+rules:
+  - id: java-sqli
+    message: Dữ liệu từ yêu cầu đi vào câu lệnh SQL
+    languages: [java]
+    severity: ERROR
+    metadata: {aisec: sqli}
+    mode: taint
+    pattern-sources: &web
+      - pattern-either:
+          - pattern: (HttpServletRequest $R).getParameter(...)
+          - pattern: (HttpServletRequest $R).getHeader(...)
+          - pattern: (HttpServletRequest $R).getQueryString()
+      - patterns:
+          - pattern-either:
+              - pattern-inside: $T $F(..., @RequestParam String $X, ...) { ... }
+              - pattern-inside: $T $F(..., @RequestParam(...) String $X, ...) { ... }
+              - pattern-inside: $T $F(..., @PathVariable String $X, ...) { ... }
+              - pattern-inside: $T $F(..., @RequestHeader(...) String $X, ...) { ... }
+          - pattern: $X
+    pattern-sanitizers: &numeric
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.valueOf(...)
+          - pattern: UUID.fromString(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $S.executeQuery($SQL, ...)
+              - pattern: $S.executeUpdate($SQL, ...)
+              - pattern: $C.prepareStatement($SQL, ...)
+              - pattern: $J.queryForList($SQL, ...)
+              - pattern: $J.queryForObject($SQL, ...)
+              - pattern: $E.createNativeQuery($SQL, ...)
+              - pattern: $E.createQuery($SQL, ...)
+          - focus-metavariable: $SQL
+  - id: java-cmdi
+    message: Dữ liệu từ yêu cầu đi vào lệnh hệ thống
+    languages: [java]
+    severity: ERROR
+    metadata: {aisec: cmdi}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - pattern: Runtime.getRuntime().exec(...)
+      - pattern: new ProcessBuilder(...)
+  - id: java-path
+    message: Dữ liệu từ yêu cầu đi vào đường dẫn file
+    languages: [java]
+    severity: WARNING
+    metadata: {aisec: path}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: FilenameUtils.getName(...)
+      - pattern: Integer.parseInt(...)
+      - pattern: Long.parseLong(...)
+    pattern-sinks:
+      - pattern: new FileInputStream(...)
+      - pattern: new FileReader(...)
+      - pattern: Files.readString(...)
+      - pattern: Files.readAllBytes(...)
+      - pattern: Files.newInputStream(...)
+      - pattern: Files.delete(...)
+  - id: java-ssrf
+    message: Dữ liệu từ yêu cầu đi vào địa chỉ mà máy chủ gọi
+    languages: [java]
+    severity: WARNING
+    metadata: {aisec: ssrf}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - pattern: (URL $U).openStream()
+      - pattern: (URL $U).openConnection()
+      - pattern: (RestTemplate $R).getForObject(...)
+      - pattern: (RestTemplate $R).getForEntity(...)

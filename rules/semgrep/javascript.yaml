@@ -1,0 +1,99 @@
+rules:
+  - id: js-sqli
+    message: Dữ liệu từ yêu cầu đi vào câu lệnh SQL
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: {aisec: sqli}
+    mode: taint
+    pattern-sources: &web
+      - pattern-either:
+          - pattern: req.query
+          - pattern: req.body
+          - pattern: req.params
+          - pattern: req.cookies
+          - pattern: req.headers
+          - pattern: request.query
+          - pattern: request.body
+          - pattern: request.params
+          - pattern: ctx.request.body
+          - pattern: ctx.query
+          - pattern: ctx.params
+    pattern-sanitizers: &numeric
+      - pattern-either:
+          - pattern: Number(...)
+          - pattern: parseInt(...)
+          - pattern: parseFloat(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: $C.query($SQL, ...)
+              - pattern: $C.execute($SQL, ...)
+              - pattern: $C.raw($SQL, ...)
+              - pattern: $C.$queryRawUnsafe($SQL, ...)
+              - pattern: $C.$executeRawUnsafe($SQL, ...)
+          - focus-metavariable: $SQL
+  - id: js-cmdi
+    message: Dữ liệu từ yêu cầu đi vào lệnh hệ thống
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: {aisec: cmdi}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: exec($CMD, ...)
+              - pattern: execSync($CMD, ...)
+              - pattern: child_process.exec($CMD, ...)
+              - pattern: child_process.execSync($CMD, ...)
+          - focus-metavariable: $CMD
+  - id: js-eval
+    message: Dữ liệu từ yêu cầu được chạy như mã
+    languages: [javascript, typescript]
+    severity: ERROR
+    metadata: {aisec: eval}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: vm.runInNewContext(...)
+      - pattern: vm.runInThisContext(...)
+  - id: js-path
+    message: Dữ liệu từ yêu cầu đi vào đường dẫn file
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: {aisec: path}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: path.basename(...)
+      - pattern: Number(...)
+      - pattern: parseInt(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fs.$F($P, ...)
+              - pattern: fs.promises.$F($P, ...)
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(readFile|writeFile|unlink|createReadStream|createWriteStream|rm|appendFile)
+          - focus-metavariable: $P
+  - id: js-ssrf
+    message: Dữ liệu từ yêu cầu đi vào địa chỉ mà máy chủ gọi
+    languages: [javascript, typescript]
+    severity: WARNING
+    metadata: {aisec: ssrf}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers: *numeric
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: fetch($URL, ...)
+              - pattern: axios.$M($URL, ...)
+              - pattern: axios($URL, ...)
+              - pattern: got($URL, ...)
+          - focus-metavariable: $URL

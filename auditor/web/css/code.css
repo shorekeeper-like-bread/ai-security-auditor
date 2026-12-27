@@ -1,0 +1,8 @@
+/* Màu cú pháp, và lớp mà Cytoscape cần (CSP không cho thư viện tự chèn thẻ style). */
+.__________cytoscape_container { position: relative; }
+.k, .kc, .kd, .kn, .kr, .kt, .ow { color: light-dark(#7a3ea8, #c9a2ff); }
+.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .sh, .si, .sr, .ss, .sx, .dl { color: light-dark(#1b6f3a, #8fd6a4); }
+.c, .c1, .ch, .cm, .cp, .cpf, .cs { color: light-dark(#5a6372, #8f98a8); }
+.m, .mb, .mf, .mh, .mi, .mo { color: light-dark(#a34500, #f0ab6b); }
+.nf, .fm, .nc, .nd { color: light-dark(#1d53b8, #8ab6ff); }
+.nb, .bp, .nt, .na { color: light-dark(#0a6a76, #74cfda); }

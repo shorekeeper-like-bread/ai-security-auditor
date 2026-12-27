@@ -1,0 +1,100 @@
+rules:
+  - id: php-sqli
+    message: Dữ liệu từ yêu cầu đi vào câu lệnh SQL
+    languages: [php]
+    severity: ERROR
+    metadata: {aisec: sqli}
+    mode: taint
+    pattern-sources: &web
+      - pattern-either:
+          - pattern: $_GET
+          - pattern: $_POST
+          - pattern: $_REQUEST
+          - pattern: $_COOKIE
+          - pattern: $request->input(...)
+          - pattern: $request->query(...)
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: intval(...)
+          - pattern: (int) $X
+          - pattern: (float) $X
+          - pattern: mysqli_real_escape_string(...)
+          - pattern: $C->real_escape_string(...)
+          - pattern: $C->quote(...)
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern: mysqli_query($C, $SQL, ...)
+              - pattern: pg_query($C, $SQL)
+              - pattern: $C->query($SQL, ...)
+              - pattern: $C->exec($SQL)
+              - pattern: $C->prepare($SQL, ...)
+              - pattern: DB::select($SQL, ...)
+              - pattern: DB::raw($SQL)
+              - pattern: $Q->whereRaw($SQL, ...)
+              - pattern: $Q->orderByRaw($SQL, ...)
+          - focus-metavariable: $SQL
+  - id: php-cmdi
+    message: Dữ liệu từ yêu cầu đi vào lệnh hệ thống
+    languages: [php]
+    severity: ERROR
+    metadata: {aisec: cmdi}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: escapeshellarg(...)
+      - pattern: intval(...)
+      - pattern: (int) $X
+    pattern-sinks:
+      - pattern: exec(...)
+      - pattern: shell_exec(...)
+      - pattern: system(...)
+      - pattern: passthru(...)
+      - pattern: popen(...)
+      - pattern: proc_open(...)
+  - id: php-deser
+    message: Dữ liệu từ yêu cầu được giải tuần tự
+    languages: [php]
+    severity: ERROR
+    metadata: {aisec: deser}
+    mode: taint
+    pattern-sources: *web
+    pattern-sinks:
+      - pattern: unserialize($X)
+  - id: php-path
+    message: Dữ liệu từ yêu cầu đi vào đường dẫn file
+    languages: [php]
+    severity: WARNING
+    metadata: {aisec: path}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern: basename(...)
+      - pattern: intval(...)
+      - pattern: (int) $X
+    pattern-sinks:
+      - pattern: include $X
+      - pattern: include_once $X
+      - pattern: require $X
+      - pattern: require_once $X
+      - pattern: readfile(...)
+      - pattern: unlink(...)
+      - pattern: file_put_contents(...)
+  - id: php-xss
+    message: Dữ liệu từ yêu cầu được in ra trang
+    languages: [php]
+    severity: WARNING
+    metadata: {aisec: xss}
+    mode: taint
+    pattern-sources: *web
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: htmlspecialchars(...)
+          - pattern: htmlentities(...)
+          - pattern: json_encode(...)
+          - pattern: intval(...)
+          - pattern: (int) $X
+          - pattern: count(...)
+          - pattern: urlencode(...)
+    pattern-sinks:
+      - pattern: echo $X;
