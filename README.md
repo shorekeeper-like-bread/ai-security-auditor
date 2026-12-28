@@ -19,3 +19,7 @@ The interface and the step-by-step guide are in Vietnamese: [HUONG_DAN_NHANH.md]
 ## Responsible use
 
 Only scan code you own or have permission to test. `sample_vulnerable_app` is vulnerable on purpose and its secrets are fake: never deploy it.
+
+## License
+
+[Apache License 2.0](LICENSE).
