@@ -52,7 +52,7 @@ Trình duyệt ──HTTP + WebSocket──> Máy chủ FastAPI (127.0.0.1, mộ
 ~~~
 <thư mục dự án>/
 ├─ setup.bat  run.bat              vỏ mỏng, chỉ ký tự ASCII
-├─ SPEC.md  HANDOFF.md  HUONG_DAN_NHANH.md
+├─ SPEC.md  HANDOFF.md  QUICK_START.md
 ├─ requirements.txt                ghim phiên bản, gồm cả gói phụ thuộc
 ├─ requirements-semgrep.txt        cài vào môi trường riêng
 ├─ scripts/     bootstrap.py  launch.py
@@ -665,7 +665,7 @@ app.py  auth.py  db.py  schema.sql  tests/ (6 test nghiệp vụ)
 - Điểm: 10 (F) lúc đầu. Vá theo thứ tự nặng trước: 50 (D), 65 (C), 80 (C), 95 (B), 100 (A).
 - Nút "Thử với dự án mẫu" luôn tạo bản sao sạch. Quét thẳng thư mục gốc vẫn được.
 
-HUONG_DAN_NHANH.md, văn cầm tay chỉ việc, mỗi bước một ảnh chụp thật:
+QUICK_START.md, văn cầm tay chỉ việc, mỗi bước một ảnh chụp thật:
 1. Bấm đúp setup.bat rồi run.bat, gồm cách qua màn hình cảnh báo của Windows.
 2. Dùng ngay không cần AI, hoặc gõ `ollama pull qwen3.5:9b` (khoảng 6 GB) rồi kiểm tra kết nối.
 3. Quét dự án mẫu, xem Tổng quan, xem đường đi dữ liệu, xem ca bị loại, áp bản vá, lên hạng A.
